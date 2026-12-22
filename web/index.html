@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robot Pathfinding Lab</title>
+<meta name="claude:search" content="Robot Pathfinding Lab is a website for exploring DFS, BFS, A*, Dijkstra and Greedy search on grids. You can drive a robot game, replay searches, watch a sensor robot replan, run experiments and Moving AI benchmarks. Dark black and orange animated design.">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#08090b radial-gradient(900px 520px at 90% -10%,rgba(255,106,26,.2),transparent 62%) fixed;color:#f4f1ee;font:15px/1.6 Manrope,system-ui,sans-serif;min-height:100vh}
+nav{position:fixed;inset:0 auto 0 0;width:240px;overflow-y:auto;padding:30px 14px;background:#0b0c0f;border-right:1px solid rgba(255,255,255,.08);z-index:5}
+nav h4{font-size:.78rem;color:#a9a5a1;margin:18px 10px 6px}nav a{display:flex;gap:10px;align-items:center;color:#d6d2ce;text-decoration:none;padding:7px 10px;border-radius:10px;transition:.25s}
+nav svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav a:hover{transform:translateX(5px);background:rgba(255,106,26,.12)}nav a.on{color:#fff;background:linear-gradient(90deg,rgba(255,106,26,.28),transparent);box-shadow:inset 3px 0 0 #ff6a1a}
+body{padding-left:240px}
+.banner{border-radius:22px;padding:clamp(22px,3vw,38px);margin-bottom:20px;border:1px solid rgba(255,255,255,.11);background:linear-gradient(210deg,rgba(255,106,26,.3),transparent 58%),rgba(255,255,255,.03)}.banner h1{margin:4px 0 6px}
+.tabs{display:flex;gap:18px;border-bottom:1px solid #26272e;margin:18px 0}.tabs button{background:none;border:0;border-radius:0;padding:8px 2px}.tabs button.on{color:#ff6a1a;box-shadow:inset 0 -2px #ff6a1a}
+@media(max-width:800px){body{padding-left:0}nav{position:sticky;top:0;inset:0 0 auto 0;width:auto;display:flex;overflow-x:auto;padding:8px}nav h4{display:none}nav a{white-space:nowrap}}
+#hero .beam{position:absolute;top:-30%;right:-10%;width:60%;height:80%;background:linear-gradient(205deg,#ff6a1a,transparent 62%);filter:blur(70px);opacity:.28;transform:rotate(-10deg);animation:bm 9s ease-in-out infinite alternate}
+@keyframes bm{to{opacity:.1;transform:rotate(-4deg) translateX(-6%)}}#hero .w{position:relative;padding:34px 10px 0}#hero .pill{display:inline-block;border:1px solid rgba(255,255,255,.14);border-radius:99px;padding:5px 14px;font-size:.8rem;color:#9b928a;background:rgba(255,255,255,.03)}#hero .pill b{color:#ff6a1a;font-weight:500;margin-right:8px}#hero h1{font:400 clamp(2.6rem,6vw,4.8rem)/1.02 "Instrument Serif",Georgia,serif;letter-spacing:-.02em;margin:18px auto 10px;max-width:13ch;min-height:2.1em}#hero p{color:#9b928a;max-width:48ch;margin:0 auto}#hero svg{width:min(900px,100%);height:auto;margin-top:18px;overflow:visible}#hero .tr{fill:none;stroke:rgba(255,255,255,.14);stroke-width:1.5}#hero .pl{fill:none;stroke:#ff6a1a;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:18 282;animation:fl 3.2s linear infinite;filter:drop-shadow(0 0 5px #ff6a1a)}
+@keyframes fl{from{stroke-dashoffset:300}to{stroke-dashoffset:0}}#hero .nd rect{fill:rgba(255,255,255,.04);stroke:rgba(255,255,255,.14)}#hero .nd text{fill:#f4efe9;font:500 12px Manrope,sans-serif;text-anchor:middle}#hero .bx{fill:#0d0b0a;stroke:#ff6a1a;stroke-width:1.6;filter:drop-shadow(0 0 14px #ff6a1a);animation:cg 3s ease-in-out infinite alternate}@keyframes cg{to{filter:drop-shadow(0 0 28px #ff6a1a)}}#hero .fc{fill:#ff6a1a}#hero .ln{stroke:#ff6a1a;stroke-width:3;stroke-linecap:round;fill:none}#hero .cap{fill:#9b928a;font:500 12px Manrope,sans-serif;text-anchor:middle}
+#hero{position:relative;text-align:center;overflow:hidden}#hero h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(2.6rem,6vw,4.8rem);line-height:1.02}
+main{max-width:1160px;margin:auto;padding:30px 20px 80px}
+.page{display:none}.page.on{display:block;animation:enter .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes enter{from{opacity:0;transform:translateY(22px)}}
+.tag{color:#ff6a1a;font-weight:800;letter-spacing:.2em;font-size:.72rem;text-transform:uppercase}
+h1{font-size:clamp(2.1rem,5vw,3.4rem);line-height:1.05;letter-spacing:-.035em;margin:6px 0 10px}h1 em,h2 em{color:#ff6a1a;font-style:normal}
+h2{font-size:clamp(1.5rem,3vw,2.3rem);line-height:1.15;letter-spacing:-.03em;margin:6px 0 24px}h3{font-size:1.05rem}
+p,.mut{color:#a9a5a1}header.ph{margin-bottom:22px}
+.panel{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.012));border:1px solid rgba(255,255,255,.11);border-radius:18px;padding:18px;transition:transform .3s,border-color .3s,box-shadow .3s;min-width:0}
+.lift:hover{transform:translateY(-7px);border-color:#ff6a1a;box-shadow:0 20px 44px -20px #ff6a1a}
+.g{display:grid;gap:14px;margin:14px 0;grid-template-columns:repeat(auto-fit,minmax(min(var(--m,200px),100%),1fr))}
+.stat small{color:#a9a5a1;display:block}.stat strong{font-size:1.7rem;letter-spacing:-.03em}
+button,.btn,select,input[type=number]{font:inherit;color:#f4f1ee;background:#141519;border:1px solid #32333b;border-radius:10px;padding:9px 16px}
+button,.btn{cursor:pointer;font-weight:600;text-decoration:none;display:inline-block;transition:.25s}
+button:hover:not(:disabled),.btn:hover{transform:translateY(-3px);border-color:#ff6a1a;box-shadow:0 10px 24px -12px #ff6a1a}button:disabled{opacity:.4;cursor:default}
+.p{background:#ff6a1a;border-color:#ff6a1a;color:#180a02}
+label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:#a9a5a1}label.ck{flex-direction:row;align-items:center;gap:8px}
+input[type=range],input[type=checkbox]{accent-color:#ff6a1a}
+.ctl{display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{flex-direction:row;cursor:pointer;gap:7px;align-items:center;border:1px solid #32333b;border-radius:99px;padding:5px 13px}.chips label:has(:checked){border-color:#ff6a1a;background:rgba(255,106,26,.16);color:#fff}
+canvas{display:block;width:100%;height:auto;border-radius:12px;background:#0e0f13}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center;min-height:68vh}
+.hero h1{font-size:clamp(2.8rem,7vw,5rem);text-transform:uppercase;line-height:1}
+.tilt{animation:float 6s ease-in-out infinite alternate;box-shadow:0 50px 90px -50px #ff6a1a}
+@keyframes float{from{transform:perspective(900px) rotateY(-9deg) translateY(-6px)}to{transform:perspective(900px) rotateY(-3deg) translateY(8px)}}
+section.blk{padding:64px 0;border-top:1px solid #1f2026}
+.step{display:flex}.step:nth-of-type(even){justify-content:flex-end}
+.step .panel{display:flex;gap:18px;align-items:center;width:min(450px,100%)}
+.ch{display:flex;gap:10px;align-items:center;font-size:1.3rem}.ch svg{width:24px;height:24px;fill:none;stroke:#ff6a1a;stroke-width:1.8}
+.ico{flex:none;width:64px;height:64px;border-radius:50%;border:2px solid #ff6a1a;display:grid;place-items:center;color:#ff6a1a;font-weight:800;box-shadow:0 0 22px -4px #ff6a1a}
+.wire{display:block;width:100%;height:56px}.wire path{fill:none;stroke:#ff6a1a;stroke-width:3;vector-effect:non-scaling-stroke;stroke-dasharray:14 8;animation:flow 1.2s linear infinite;filter:drop-shadow(0 0 5px #ff6a1a)}
+@keyframes flow{to{stroke-dashoffset:-44}}
+.rings svg{width:100%;max-width:210px;display:block;margin:auto}.rings text{fill:#a9a5a1;font-size:13px;text-anchor:middle}.rings .v{fill:#fff;font-size:34px;font-weight:800}
+.rings circle{animation:dot .4s backwards}@keyframes dot{from{opacity:0}}
+.two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.pad button:first-child{grid-column:2}.pad button:nth-child(2){grid-column:1}
+.stars{font-size:0;display:flex;gap:8px}.stars svg{width:48px;fill:#ff6a1a;filter:drop-shadow(0 0 9px #ff6a1a);animation:pop .6s cubic-bezier(.2,1.7,.4,1) backwards}.stars svg.off{opacity:.2;filter:none}
+@keyframes pop{from{opacity:0;transform:scale(.2) rotate(-70deg)}}
+.chart svg{width:100%;height:auto;display:block}.chart text{fill:#a9a5a1;font-size:12px}.chart .t{fill:#fff;font-size:15px;font-weight:800}
+.chart .ln{fill:none;stroke-width:2.6;stroke-dasharray:1;animation:draw 1.3s ease both}@keyframes draw{from{stroke-dashoffset:1}}
+.chart .ar{animation:dot 1.3s .3s backwards}.chart .br{transform-box:fill-box;transform-origin:bottom;animation:grow .9s cubic-bezier(.2,.9,.3,1) backwards}@keyframes grow{from{transform:scaleY(0)}}
+.chart circle:hover{r:7}.chart rect:hover{opacity:.7}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{padding:8px 12px;border-bottom:1px solid #24252c;text-align:right;white-space:nowrap}th{color:#a9a5a1;font-weight:600}
+.note{border:1px solid rgba(255,106,26,.45);background:rgba(255,106,26,.12);border-radius:12px;padding:12px 16px;margin:12px 0}
+@media(max-width:800px){.hero,.two{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.pad button{display:grid;place-items:center;height:52px}.pad svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.pad button:hover:not(:disabled){color:#ff6a1a}
+.levels{display:grid;grid-template-columns:repeat(5,minmax(130px,1fr));gap:10px;margin:0 0 16px;overflow-x:auto;padding:6px 2px}
+.levels button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:14px 16px;border-radius:16px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.012))}
+.levels small{color:#ff6a1a;font-weight:800;letter-spacing:.14em;font-size:.68rem;text-transform:uppercase}.levels span{color:#a9a5a1;font-weight:400;font-size:.78rem}
+.levels button.on{border-color:#ff6a1a;background:linear-gradient(160deg,rgba(255,106,26,.3),rgba(255,106,26,.05));box-shadow:0 12px 30px -16px #ff6a1a}.levels button.on span{color:#f4f1ee}
+.drop{position:relative;flex:1;min-width:240px;align-items:center;text-align:center;gap:4px;padding:24px 16px;border:2px dashed #3a3b45;border-radius:18px;cursor:pointer;transition:.25s}
+.drop:hover,.drop.over,.drop:focus-within{border-color:#ff6a1a;background:rgba(255,106,26,.09);box-shadow:0 14px 34px -20px #ff6a1a;transform:translateY(-3px)}.drop.full{border-style:solid;border-color:#3ee6a8}
+.drop svg{width:30px;height:30px;fill:none;stroke:#ff6a1a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.drop.full svg{stroke:#3ee6a8}.drop b{color:#f4f1ee;font-size:.95rem}.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.xg{display:grid;gap:14px;grid-template-columns:repeat(4,1fr)}.xc{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:170px}.xc .btn{margin-top:auto}
+@media(max-width:1000px){.xg{grid-template-columns:repeat(2,1fr)}}@media(max-width:500px){.xg{grid-template-columns:1fr}}
+.lvl{display:flex;flex-direction:column;gap:6px}.lvl select{width:100%}.hint svg{width:18px;height:18px;fill:none;stroke:#ff6a1a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#gStats{grid-template-columns:repeat(3,1fr)}
+.hint input{appearance:none;width:36px;height:20px;border-radius:20px;background:#32333b;position:relative;cursor:pointer;flex:none;transition:.25s}
+.hint input::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:.25s}
+.hint input:checked{background:#ff6a1a}.hint input:checked::after{left:19px}
+</style>
+</head>
+<body>
+<nav><h4>Overview</h4><a href="#home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/></svg>Home</a><h4>Play and explore</h4><a href="#challenge"><svg viewBox="0 0 24 24"><path d="M7 8h10a5 5 0 010 10l-3-3h-4l-3 3A5 5 0 017 8zM7 11v4M5 13h4"/></svg>Challenge</a><a href="#visualizer"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM10 8l6 4-6 4z"/></svg>Visualizer</a><a href="#robot"><svg viewBox="0 0 24 24"><path d="M12 11v2M8 8a6 6 0 000 8M16 8a6 6 0 010 8M5 5a10 10 0 000 14M19 5a10 10 0 010 14"/></svg>Robot (sensors)</a><h4>Experiments</h4><a href="#experiments"><svg viewBox="0 0 24 24"><path d="M4 4v16h16M7 15l4-5 3 3 5-6"/></svg>Density experiment</a><a href="#benchmarks"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg>Benchmark maps</a><h4>My progress</h4><a href="#history"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 11-7 4M5 4v4h4M12 8v4l3 2"/></svg>History</a></nav>
+<main>
+
+<div class="page" id="home">
+ <div id="hero"><div class="beam"></div><div class="w">
+<span class="pill"><b>Beta</b>AI course project</span>
+<h1 id="h">Teach a robot to find its way.</h1>
+<p>Five search algorithms, one grid full of walls. Play against them, watch them think, and keep a record of every game.</p>
+<svg id="ck" viewBox="0 0 1000 340"></svg></div>
+</div>
+ <p><a class="btn" href="#challenge">Play the challenge</a></p>
+ <div class="g rings" id="rings"></div>
+ <h2>Explore</h2>
+ <div class="xg"><div class="panel lift xc"><h3>Challenge</h3><p>Play against A*.</p><a class="btn" href="#challenge">Open →</a></div><div class="panel lift xc"><h3>Visualizer</h3><p>Watch algorithms search.</p><a class="btn" href="#visualizer">Open →</a></div><div class="panel lift xc"><h3>Sensors</h3><p>Robot with limited view.</p><a class="btn" href="#robot">Open →</a></div><div class="panel lift xc"><h3>Experiment</h3><p>Test obstacle levels.</p><a class="btn" href="#experiments">Open →</a></div><div class="panel lift xc"><h3>Benchmarks</h3><p>Test on game maps.</p><a class="btn" href="#benchmarks">Open →</a></div><div class="panel lift xc"><h3>History</h3><p>Your saved games.</p><a class="btn" href="#history">Open →</a></div></div>
+</div>
+
+<div class="page" id="challenge">
+ <header class="banner"><div class="tag">PATHFINDING LAB</div><h1>Challenge</h1><p>Drive the robot to the star. Fewer moves, more stars. Every game is saved to History.</p></header>
+ <h2 style="margin-bottom:4px">Can you beat A*?</h2><p style="margin-bottom:14px">Drive the robot to the orange star with the arrow buttons or your keyboard arrows. Fewer moves = more stars. Then see how A*, BFS and DFS solved the same map.</p>
+ <div class="two">
+  <div class="panel"><canvas id="gameCv" role="img" aria-label="Game board"></canvas></div>
+  <div class="panel">
+   <label class="lvl">Level<select id="lv"><option value="0">Level 1 - Warm-up</option><option value="1">Level 2 - Scattered</option><option value="2">Level 3 - Rubble</option><option value="3">Level 4 - Small maze</option><option value="4">Level 5 - Big maze</option></select></label>
+   <label class="ck hint" style="margin-top:12px" title="Using this limits you to 1 star."><input type="checkbox" id="hint"><svg viewBox="0 0 24 24"><path d="M6 19h9a3.500 3.500 0 000-7H9a3.500 3.500 0 010-7h9M6 17a2 2 0 100 4 2 2 0 000-4zM18 3a2 2 0 100 4 2 2 0 000-4z"/></svg>Show best path</label>
+   <div class="pad"><button data-m="up" aria-label="Move up" title="Up"><svg viewBox="0 0 24 24" style="transform:rotate(0deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><button data-m="left" aria-label="Move left" title="Left"><svg viewBox="0 0 24 24" style="transform:rotate(-90deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><button data-m="down" aria-label="Move down" title="Down"><svg viewBox="0 0 24 24" style="transform:rotate(180deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><button data-m="right" aria-label="Move right" title="Right"><svg viewBox="0 0 24 24" style="transform:rotate(90deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
+   <div class="ctl"><button id="undo">Undo</button><button id="newMap">New map</button></div>
+   <div class="g" id="gStats" style="--m:90px"></div>
+   <p id="gMsg" role="status"></p>
+  </div>
+ </div>
+ <div id="win"></div>
+</div>
+
+<div class="page" id="visualizer">
+ <header class="banner"><div class="tag">PATHFINDING LAB</div><h1>Visualizer</h1><p>Watch DFS, BFS, A* and friends search the same grid, step by step.</p></header>
+ <div class="panel">
+  <div class="ctl"><label>Grid<select id="vKind"><option>Random</option><option>Maze</option></select></label><label>Size <span></span><input type="range" id="vSize" min="10" max="80" value="40"></label><label>Obstacle density <span></span><input type="range" id="vDen" min="0" max="0.6" step="0.05" value="0.25"></label><label>Seed<input type="number" id="vSeed" min="0" max="9999" value="1" style="width:100px"></label><label>Mud (5x cost) <span></span><input type="range" id="vMud" min="0" max="0.6" step="0.05" value="0"></label><label>A* weight <span></span><input type="range" id="vW" min="1" max="5" step="0.5" value="1"></label><label class="ck"><input type="checkbox" id="vDiag">8-directional moves</label></div>
+  <div class="chips" id="vAlgos"></div>
+  <div class="ctl" style="margin:16px 0 0"><button class="p" id="vPlay">Play animation</button><label style="flex:1;min-width:200px">Search progress<input type="range" id="vProg" min="0" value="0"></label></div>
+ </div>
+ <div class="g" id="vTop" style="--m:170px"></div>
+ <div class="g" id="vGrids" style="--m:300px"></div>
+</div>
+
+<div class="page" id="robot">
+ <header class="banner"><div class="tag">PATHFINDING LAB</div><h1>Robot with sensors</h1><p>The robot cannot see the whole map. It senses a small window, plans, moves, and replans whenever it discovers a wall in its way.</p></header>
+ <div class="g"><div class="panel lift"><h3>1. Sense</h3><p>Look at nearby cells</p></div><div class="panel lift"><h3>2. Plan</h3><p>Find a path to the goal</p></div><div class="panel lift"><h3>3. Move</h3><p>Walk along the plan</p></div><div class="panel lift"><h3>4. Replan</h3><p>Wall found? Plan again</p></div></div>
+ <div class="tabs" id="rTabs"><button class="on" data-t="rWatch">Watch the robot</button><button data-t="rExp">Sensor experiment</button></div>
+ <div id="rWatch">
+ <div class="panel">
+  <div class="ctl"><label>Map<select id="rKind"><option>Random</option><option>Maze</option></select></label><label>Size <span></span><input type="range" id="rSize" min="10" max="60" value="30"></label><label>Obstacle density <span></span><input type="range" id="rDen" min="0.05" max="0.45" step="0.05" value="0.25"></label><label>Seed<input type="number" id="rSeed" min="0" max="9999" value="3" style="width:100px"></label><label>Sensor radius <span></span><input type="range" id="rRad" min="1" max="8" value="2"></label><label>Planner<select id="rPlan"></select></label><label class="ck"><input type="checkbox" id="rX">X-ray (show hidden walls)</label></div>
+  <div class="ctl" style="margin:0"><button class="p" id="rPlay">Play walk</button><label style="flex:1;min-width:200px">Robot step <span></span><input type="range" id="rStep" min="0" value="0"></label></div>
+ </div>
+ <div class="g" id="rStats" style="--m:140px"></div>
+ <div class="panel" style="max-width:640px;margin:auto"><canvas id="robCv" role="img" aria-label="Sensor robot map"></canvas></div>
+ <div id="rChart" style="max-width:640px;margin:14px auto"></div>
+ <p class="mut" style="margin-top:10px">Dark is unexplored. The orange radar shows what the sensor sees right now. Each time a wall blocks the dashed plan, the robot plans again from where it stands.</p></div>
+ <div id="rExp" style="display:none">
+  <div class="ctl"><label>Grid size <span></span><input type="range" id="sSize" min="15" max="50" value="30"></label><label>Obstacle density <span></span><input type="range" id="sDen" min="0.05" max="0.4" step="0.05" value="0.25"></label><label>Trials <span></span><input type="range" id="sTr" min="5" max="40" value="15"></label></div>
+  <div class="chips" id="sRad"></div><div class="chips" id="sPlan" style="margin:10px 0"></div>
+  <button class="p" id="sRun">Run sensor experiment</button><div id="sOut"></div>
+ </div>
+</div>
+
+<div class="page" id="experiments">
+ <header class="banner"><div class="tag">PATHFINDING LAB</div><h1>Density experiment</h1><p>How do obstacles change success rate, path cost and search effort?</p></header>
+ <div class="panel">
+  <div class="ctl"><label>Grid size <span></span><input type="range" id="eSize" min="20" max="100" value="50"></label><label>Trials per density <span></span><input type="range" id="eTr" min="5" max="100" value="30"></label><label class="ck"><input type="checkbox" id="eDiag">8-directional moves</label></div>
+  <p>Densities</p><div class="chips" id="eDen"></div><p style="margin-top:10px">Algorithms</p><div class="chips" id="eAlgos"></div>
+  <button class="p" id="eRun" style="margin-top:16px">Run experiment</button>
+ </div>
+ <div id="eOut"></div>
+</div>
+
+<div class="page" id="benchmarks">
+ <header class="banner"><div class="tag">PATHFINDING LAB</div><h1>Benchmark maps</h1><p>Run the algorithms on real Moving AI game maps.</p></header>
+ <div class="panel">
+  <div class="ctl"><label class="drop" data-for="mapF"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg><b>.map file</b><span>Drag and drop here, or click to choose</span><input type="file" id="mapF" accept=".map"></label><label class="drop" data-for="scenF"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg><b>.scen file</b><span>Drag and drop here, or click to choose</span><input type="file" id="scenF" accept=".scen"></label><label>Scenarios <span></span><input type="range" id="bN" min="5" max="200" value="30"></label><label class="ck"><input type="checkbox" id="bSpread" checked>Spread across difficulty buckets</label><label class="ck"><input type="checkbox" id="bDiag" checked>8-directional moves</label></div>
+  <div class="chips" id="bAlgos"></div>
+  <p style="margin-top:14px"><button class="p" id="bRun">Run benchmark</button></p>
+ </div>
+ <div id="bOut"></div>
+</div>
+
+<div class="page" id="history">
+ <header class="banner"><div class="tag">PATHFINDING LAB</div><h1>My game history</h1><p>Every finished Challenge game is saved on this computer.</p></header>
+ <div id="hOut"></div>
+</div>
+</main>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id), ALG=["DFS","BFS","A*","Dijkstra","Greedy"], COL={"DFS":"#a9b4ff","BFS":"#38d6e8","A*":"#ff6a1a","Dijkstra":"#ffc857","Greedy":"#3ee6a8"};
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches, inClaude=!!self.claude;
+
+/* ---------- grids and search ---------- */
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const mk=(w,h,fill=0)=>({w,h,b:new Uint8Array(w*h).fill(fill)});
+const density=g=>g.b.reduce((a,v)=>a+v,0)/g.b.length;
+function randomGrid(w,h,d,r){const g=mk(w,h);for(let i=0;i<g.b.length;i++)g.b[i]=r()<d?1:0;return g}
+function mazeGrid(n,r){if(n%2==0)n++;const g=mk(n,n,1),st=[n+1];g.b[n+1]=0;
+ while(st.length){const c=st[st.length-1],x=c%n,y=c/n|0,o=[];for(const[dx,dy]of[[2,0],[-2,0],[0,2],[0,-2]]){const X=x+dx,Y=y+dy;if(X>0&&Y>0&&X<n-1&&Y<n-1&&g.b[Y*n+X])o.push([X,Y,dx,dy])}
+  if(!o.length){st.pop();continue}const[X,Y,dx,dy]=o[r()*o.length|0];g.b[(Y-dy/2)*n+X-dx/2]=0;g.b[Y*n+X]=0;st.push(Y*n+X)}return g}
+function problem(g,r){const f=[];g.b.forEach((v,i)=>v||f.push(i));if(f.length<2)return null;const s=f[r()*f.length|0];let t=s;while(t===s)t=f[r()*f.length|0];return[s,t]}
+function heap(){const a=[],less=(x,y)=>x[0]<y[0]||x[0]===y[0]&&x[1]<y[1];return{get n(){return a.length},
+ push(v){a.push(v);let i=a.length-1;while(i){const p=i-1>>1;if(!less(v,a[p]))break;a[i]=a[p];i=p}a[i]=v},
+ pop(){const top=a[0],v=a.pop();if(a.length){let i=0;for(;;){let c=2*i+1;if(c>=a.length)break;if(c+1<a.length&&less(a[c+1],a[c]))c++;if(!less(a[c],v))break;a[i]=a[c];i=c}a[i]=v}return top}}}
+function search(g,s,t,name,diag=false,weight=1){
+ const t0=performance.now(),{w,h,b}=g,cost=new Float64Array(w*h).fill(Infinity),par=new Int32Array(w*h).fill(-1),done=new Uint8Array(w*h),explored=[],H=heap(),stack=[s];
+ const dirs=[[0,-1],[1,0],[0,1],[-1,0]];if(diag)dirs.push([1,-1],[1,1],[-1,1],[-1,-1]);
+ const est=i=>{const dx=Math.abs(i%w-t%w),dy=Math.abs((i/w|0)-(t/w|0));return diag?Math.max(dx,dy)+(Math.SQRT2-1)*Math.min(dx,dy):dx+dy};
+ let k=0,front=1;cost[s]=0;H.push([0,0,s]);
+ while(name==="DFS"?stack.length:H.n){
+  const u=name==="DFS"?stack.pop():H.pop()[2];if(done[u])continue;done[u]=1;explored.push(u);if(u===t)break;
+  const x=u%w,y=u/w|0;
+  for(const[dx,dy]of dirs){const X=x+dx,Y=y+dy,v=Y*w+X;if(X<0||Y<0||X>=w||Y>=h||b[v]||done[v])continue;
+   if(dx&&dy&&(b[y*w+X]||b[Y*w+x]))continue;
+   const c=cost[u]+(dx&&dy?Math.SQRT2:1)*(g.mud&&g.mud[v]?5:1);
+   if(name==="DFS"){cost[v]=c;par[v]=u;stack.push(v);continue}
+   if(name==="BFS"||name==="Greedy"){if(cost[v]!==Infinity)continue}else if(c>=cost[v]-1e-9)continue;
+   cost[v]=c;par[v]=u;k++;
+   const e=est(v),pr=name==="BFS"?k:name==="Greedy"?e:name==="A*"?c+weight*e:c;
+   H.push([pr,name==="A*"?e+k*1e-9:k,v])}
+  front=Math.max(front,name==="DFS"?stack.length:H.n)}
+ const found=!!done[t],path=[];if(found){for(let u=t;u!==-1;u=u===s?-1:par[u])path.push(u);path.reverse()}
+ return{name,found,path,explored,expanded:explored.length,steps:Math.max(path.length-1,0),cost:found?cost[t]:NaN,frontier:front,ms:performance.now()-t0}}
+
+/* ---------- drawing ---------- */
+function setup(cv,g){const c=Math.max(6,Math.floor(900/Math.max(g.w,g.h)));if(cv.width!==g.w*c||cv.height!==g.h*c){cv.width=g.w*c;cv.height=g.h*c}const x=cv.getContext("2d");x.setTransform(c,0,0,c,0,0);x.fillStyle="#0e0f13";x.fillRect(0,0,g.w,g.h);return x}
+const cell=(x,g,i,col)=>{x.fillStyle=col;x.fillRect(i%g.w+.05,(i/g.w|0)+.05,.9,.9)};
+function walls(x,g,col="#363741"){g.b.forEach((v,i)=>v&&cell(x,g,i,col))}
+function line(x,g,path,col,width,glow,dash){if(path.length<2)return;x.save();x.strokeStyle=col;x.lineWidth=width;x.lineJoin=x.lineCap="round";if(glow){x.shadowColor=glow;x.shadowBlur=14}if(dash)x.setLineDash(dash);x.beginPath();path.forEach((i,k)=>x[k?"lineTo":"moveTo"](i%g.w+.5,(i/g.w|0)+.5));x.stroke();x.restore()}
+function star(x,px,py,r,t){const s=r*(1+.14*Math.sin(t/260));x.save();x.fillStyle=x.shadowColor="#ff6a1a";x.shadowBlur=18;x.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,d=i%2?s*.45:s;x.lineTo(px+d*Math.cos(a),py+d*Math.sin(a))}x.fill();x.restore()}
+function dot(x,g,i){x.strokeStyle="#8d99ae";x.lineWidth=.18;x.beginPath();x.arc(i%g.w+.5,(i/g.w|0)+.5,.3,0,7);x.stroke()}
+const heading=(g,a,b)=>a===b?null:Math.atan2((b%g.w)-(a%g.w),(a/g.w|0)-(b/g.w|0));
+function facing(g,path,i){for(let k=Math.min(i,path.length-2);k>=0;k--){const h=heading(g,path[k],path[k+1]);if(h!==null)return h}return Math.PI/2}
+/* top-down survey rover, front points up at angle 0 */
+function bot(x,px,py,size,t,angle=Math.PI/2){x.save();x.translate(px,py);x.scale(size,size);
+ const box=(l,tp,w,h,r,fill,stroke)=>{x.beginPath();x.roundRect(l,tp,w,h,r);x.fillStyle=fill;x.fill();if(stroke){x.strokeStyle=stroke;x.lineWidth=.035;x.stroke()}};
+ const glow=x.createRadialGradient(0,0,.1,0,0,.95);glow.addColorStop(0,"rgba(255,106,26,.45)");glow.addColorStop(1,"rgba(255,106,26,0)");x.fillStyle=glow;x.beginPath();x.arc(0,0,.95,0,7);x.fill();
+ x.rotate(angle);
+ const beam=x.createLinearGradient(0,-.4,0,-1.15);beam.addColorStop(0,"rgba(255,214,180,.4)");beam.addColorStop(1,"rgba(255,214,180,0)");x.fillStyle=beam;x.beginPath();x.moveTo(-.18,-.4);x.lineTo(-.45,-1.15);x.lineTo(.45,-1.15);x.lineTo(.18,-.4);x.fill();
+ for(const side of[-.5,.3]){box(side,-.44,.2,.88,.09,"#1b1d22","#6b707c");x.fillStyle="#4b4f59";for(let k=0;k<5;k++){const y=-.38+((k*.17+t/1400)%.8);x.fillRect(side+.03,y,.14,.035)}}
+ const body=x.createLinearGradient(-.34,-.42,.34,.42);body.addColorStop(0,"#ffffff");body.addColorStop(.5,"#cfd5de");body.addColorStop(1,"#8b93a3");box(-.33,-.43,.66,.86,.22,body,"#ff6a1a");
+ box(-.24,-.34,.48,.22,.1,"#11141b");x.shadowColor="#ff6a1a";x.shadowBlur=10;x.fillStyle="#ffb37a";const blink=t%3600>3450?.012:.045;for(const e of[-.1,.1]){x.beginPath();x.ellipse(e,-.23,.05,blink,0,0,7);x.fill()}
+ x.fillStyle="#ff6a1a";x.fillRect(-.16,.3,.32,.045);x.shadowBlur=0;
+ x.fillStyle="#262a33";x.beginPath();x.arc(0,.09,.17,0,7);x.fill();x.strokeStyle="#ff6a1a";x.lineWidth=.04;x.stroke();
+ x.rotate(t/350);x.strokeStyle="#ffd2b3";x.lineWidth=.05;x.beginPath();x.moveTo(0,.0);x.lineTo(.14,0);x.stroke();x.restore()}
+function radar(x,px,py,reach,t){x.save();x.beginPath();x.rect(px-reach,py-reach,2*reach,2*reach);x.clip();
+ const a=t/550;x.translate(px,py);
+ for(let i=0;i<14;i++){x.fillStyle=`rgba(255,106,26,${.2*(1-i/14)})`;x.beginPath();x.moveTo(0,0);x.arc(0,0,reach*1.5,a-(i+1)*.07,a-i*.07);x.fill()}
+ x.strokeStyle="rgba(255,150,90,.45)";x.lineWidth=.06;for(const k of[.45,.9]){x.beginPath();x.arc(0,0,reach*k,0,7);x.stroke()}
+ const p=(t/1300)%1;x.strokeStyle=`rgba(255,106,26,${1-p})`;x.lineWidth=.12;x.beginPath();x.arc(0,0,reach*1.3*p,0,7);x.stroke();x.restore();
+ x.strokeStyle="#ff6a1a";x.lineWidth=.14;const c=Math.min(1.2,reach*.45);for(const[sx,sy]of[[-1,-1],[1,-1],[1,1],[-1,1]]){x.beginPath();x.moveTo(px+sx*reach,py+sy*(reach-c));x.lineTo(px+sx*reach,py+sy*reach);x.lineTo(px+sx*(reach-c),py+sy*reach);x.stroke()}}
+
+/* ---------- small UI helpers ---------- */
+const stat=(l,v)=>`<div class="panel stat lift"><small>${l}</small><strong>${v}</strong></div>`;
+function chips(id,list,on){$(id).innerHTML=list.map(v=>`<label><input type="checkbox" value="${v}" ${on.includes(v)?"checked":""}>${typeof v==="number"&&v<1?Math.round(v*100)+"%":v}</label>`).join("")}
+const picked=id=>[...$(id).querySelectorAll(":checked")].map(e=>e.value);
+const fmt=v=>!isFinite(v)?"-":Math.abs(v)>=100?Math.round(v).toLocaleString():+v.toFixed(2)+"";
+const mean=a=>{const f=a.filter(isFinite);return f.length?f.reduce((s,v)=>s+v,0)/f.length:NaN};
+const table=(head,rows)=>`<div class="panel tw"><table><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join("")}</tr>`).join("")}</table></div>`;
+const csv=rows=>rows.length?[Object.keys(rows[0]).join(","),...rows.map(r=>Object.values(r).join(","))].join("\n"):"";
+function exportButtons(host,rows,file){const d=document.createElement("p");d.style.margin="14px 0";
+ const copy=document.createElement("button");copy.textContent="Copy CSV";copy.onclick=()=>navigator.clipboard.writeText(csv(rows)).then(()=>copy.textContent="Copied",()=>copy.textContent="Copy was blocked");d.append(copy);
+ if(!inClaude){const a=document.createElement("button");a.textContent="Download CSV";a.style.marginLeft="8px";a.onclick=()=>{const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([csv(rows)],{type:"text/csv"}));l.download=file;l.click()};d.append(a)}
+ host.append(d)}
+
+/* ---------- charts ---------- */
+function frame(title,names,inner){let k=54;const keys=names.map(n=>{const s=`<circle cx="${k}" cy="42" r="4" fill="${COL[n]}"/><text x="${k+9}" y="46">${n}</text>`;k+=36+7*n.length;return s}).join("");return`<div class="panel chart lift"><svg viewBox="0 0 520 320" role="img" aria-label="${title}"><text class="t" x="8" y="22">${title}</text>${keys}${inner}</svg></div>`}
+const axis=top=>[0,1,2,3,4].map(i=>{const y=278-i/4*218;return`<path d="M54 ${y}H504" stroke="#26272e"/><text x="46" y="${y+4}" text-anchor="end">${fmt(top*i/4)}</text>`}).join("");
+function lineChart(title,xs,series,xl=v=>v){const names=Object.keys(series),top=Math.max(1e-9,...names.flatMap(n=>series[n].filter(isFinite)))*1.12,X=i=>72+i/Math.max(xs.length-1,1)*414,Y=v=>278-v/top*218;
+ let out=axis(top)+xs.map((v,i)=>`<text x="${X(i)}" y="298" text-anchor="middle">${xl(v)}</text>`).join("");
+ names.forEach((n,j)=>{const p=series[n].map((v,i)=>[X(i),Y(v),v,xs[i]]).filter(q=>isFinite(q[2]));if(!p.length)return;let d=`M${p[0][0]} ${p[0][1]}`;for(let i=1;i<p.length;i++){const m=(p[i-1][0]+p[i][0])/2;d+=`C${m} ${p[i-1][1]} ${m} ${p[i][1]} ${p[i][0]} ${p[i][1]}`}
+  const id="g"+Math.random().toString(36).slice(2);out+=`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${COL[n]}" stop-opacity=".32"/><stop offset="1" stop-color="${COL[n]}" stop-opacity="0"/></linearGradient><path class="ar" d="${d}L${p[p.length-1][0]} 278L${p[0][0]} 278Z" fill="url(#${id})"/><path class="ln" pathLength="1" d="${d}" stroke="${COL[n]}"/>`+p.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="${COL[n]}"><title>${n} at ${xl(q[3])}: ${fmt(q[2])}</title></circle>`).join("")});
+ return frame(title,names,out)}
+function barChart(title,labels,values,colors,unit=""){const top=Math.max(1,...values.filter(isFinite))*1.08,slot=450/Math.max(labels.length,4);
+ return frame(title,[],axis(top)+values.map((v,i)=>{if(!isFinite(v))return"";const w=Math.min(slot*.6,46),x=54+slot*(i+.5)-w/2,h=v/top*218;return`<rect class="br" style="animation-delay:${i*50}ms" x="${x}" y="${278-h}" width="${w}" height="${h}" rx="5" fill="${colors[i]||"#ff6a1a"}"><title>${labels[i]}: ${fmt(v)}${unit}</title></rect><text x="${x+w/2}" y="298" text-anchor="middle">${labels[i]}</text>`}).join(""))}
+function boxChart(title,rows,key,dens,algos){const top=Math.max(1,...rows.map(r=>r[key]).filter(isFinite))*1.08,Y=v=>278-v/top*218,group=450/dens.length,w=group*.8/algos.length;
+ let out=axis(top);dens.forEach((d,j)=>{out+=`<text x="${54+group*(j+.5)}" y="298" text-anchor="middle">${Math.round(d*100)}%</text>`;algos.forEach((n,i)=>{const a=rows.filter(r=>r.density===d&&r.algo===n).map(r=>r[key]).filter(isFinite).sort((p,q)=>p-q);if(!a.length)return;const q=f=>{const k=(a.length-1)*f,l=Math.floor(k);return a[l]+(a[Math.ceil(k)]-a[l])*(k-l)},x=54+group*j+group*.1+w*i;
+  out+=`<path d="M${x+w/2} ${Y(a[a.length-1])}V${Y(a[0])}" stroke="${COL[n]}" opacity=".55"/><rect class="br" x="${x+1}" y="${Y(q(.75))}" width="${Math.max(w-2,1)}" height="${Math.max(Y(q(.25))-Y(q(.75)),2)}" rx="3" fill="${COL[n]}"><title>${n} at ${Math.round(d*100)}%: median ${fmt(q(.5))}</title></rect><path d="M${x+1} ${Y(q(.5))}h${Math.max(w-2,1)}" stroke="#fff" stroke-width="2"/>`})});
+ return frame(title,algos,out)}
+
+/* ---------- history ---------- */
+let memory=[];
+function loadHist(){try{const a=JSON.parse(localStorage.getItem("lab_history"));if(Array.isArray(a))return a}catch(e){}return memory}
+function saveHist(a){memory=a;try{localStorage.setItem("lab_history",JSON.stringify(a))}catch(e){}}
+
+/* ---------- home ---------- */
+function ring(value,label,part,i){let d="";for(let k=0;k<52;k++){const a=k/52*2*Math.PI;d+=`<circle cx="${100+84*Math.sin(a)}" cy="${100-84*Math.cos(a)}" r="2.6" fill="${k<part*52?"#ff6a1a":"#2d2e36"}" style="animation-delay:${k*15+i*100}ms"/>`}return`<div><svg viewBox="0 0 200 200">${d}<text class="v" x="100" y="106">${value}</text><text x="100" y="130">${label}</text></svg></div>`}
+function renderHome(){const h=loadHist(),n=h.length,s=n?h.reduce((a,g)=>a+g.stars,0)/n:0,e=n?h.reduce((a,g)=>a+g.best/g.moves,0)/n:0;
+ $("rings").innerHTML=ring(n,"Games played",Math.min(n/20,1),0)+ring(s.toFixed(1)+" / 3","Average stars",s/3,1)+ring(Math.round(e*100)+"%","Average efficiency",e,2)+ring(5,"Search algorithms",1,3)}
+/* ---------- challenge ---------- */
+const LEVELS=[["Level 1 - Warm-up (15x15, 15% obstacles)",15,.15],["Level 2 - Scattered (20x20, 25%)",20,.25],["Level 3 - Rubble (25x25, 32%)",25,.32],["Level 4 - Small maze (21x21)",21],["Level 5 - Big maze (31x31)",31]];
+let G;
+const xy=i=>[i%G.g.w,i/G.g.w|0];
+function newGame(){const li=+$("lv").value,[,n,d]=LEVELS[li],seed=Math.random()*1e9|0;let g,s,t,o;
+ if(d===undefined){g=mazeGrid(n,rng(seed));s=g.w+1;t=g.w*(g.h-2)+g.w-2;o=search(g,s,t,"A*")}
+ else for(let k=0;k<300;k++){const r=rng(seed+k);g=randomGrid(n,n,d,r);[s,t]=problem(g,r);o=search(g,s,t,"A*");if(o.found&&o.steps>=n*.8)break}
+ G={li,g,s,t,opt:o,pos:s,prev:s,at:0,bump:-1e4,trail:[s],seen:new Set([s]),moves:0,bumps:0,used:false,won:false,t0:0};
+ $("hint").checked=false;$("win").innerHTML="";$("gMsg").textContent="";gameUI()}
+function gameUI(){const best=loadHist().filter(h=>h.level===G.li+1).reduce((m,h)=>Math.min(m,h.moves),Infinity);$("gStats").innerHTML=stat("Moves",G.moves)+stat("Wall bumps",G.bumps)+stat("Fewest moves",isFinite(best)?best:"-");
+ document.querySelectorAll("[data-m],#undo").forEach(b=>b.disabled=G.won)}
+function move(dir){if(G.won)return;const[x,y]=xy(G.pos),[dx,dy]={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[dir],X=x+dx,Y=y+dy,v=Y*G.g.w+X;
+ if(X<0||Y<0||X>=G.g.w||Y>=G.g.h||G.g.b[v]){G.bumps++;G.bump=performance.now();$("gMsg").textContent="Wall. Try another way.";return gameUI()}
+ G.t0=G.t0||Date.now();G.prev=G.pos;G.pos=v;G.at=performance.now();G.trail.push(v);G.seen.add(v);G.moves++;$("gMsg").textContent="";if(v===G.t)finish();gameUI()}
+function finish(){G.won=true;const ratio=G.moves/G.opt.steps;let stars=ratio<=1?3:ratio<=1.3?2:ratio<=2?1:0;if(G.used)stars=Math.min(stars,1);
+ saveHist([...loadHist(),{t:Date.now(),level:G.li+1,moves:G.moves,best:G.opt.steps,stars,bumps:G.bumps,hint:G.used,sec:Math.round((Date.now()-G.t0)/1000)}].slice(-200));
+ const runs=["A*","BFS","DFS"].map(n=>search(G.g,G.s,G.t,n));
+ $("win").innerHTML=`<div class="stars" role="img" aria-label="${stars} of 3 stars" style="margin-top:22px">${[0,1,2].map(i=>`<svg class="${i<stars?"":"off"}" style="animation-delay:${i*.25}s" viewBox="0 0 24 24"><path d="M12 2l3 6.600 7 .8-5.2 4.800 1.4 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z"/></svg>`).join("")}</div><div class="note"><h3>Goal reached in ${G.moves} moves (A* needs ${G.opt.steps})</h3></div><div class="g" style="--m:170px">${stat("You (cells explored)",G.seen.size)}${runs.map(r=>stat(r.name+" (nodes expanded)",r.expanded)).join("")}</div><div class="g" style="--m:280px">${runs.map((r,i)=>`<div class="panel lift"><h3>${r.name}: ${r.steps} steps</h3><canvas id="w${i}"></canvas></div>`).join("")}</div><button class="p" id="again">Play again</button>`;
+ runs.forEach((r,i)=>drawSearch($("w"+i),G.g,G.s,G.t,r,r.expanded,0));$("again").onclick=newGame}
+function drawGame(now){const x=setup($("gameCv"),G.g),g=G.g,f=still?1:Math.min((now-G.at)/160,1),[ax,ay]=xy(G.prev),[bx,by]=xy(G.pos),sh=now-G.bump<300?Math.sin((now-G.bump)/22)*.12:0;
+ walls(x,g);if($("hint").checked)line(x,g,G.opt.path,"#ff6a1a",.16,null,[.4,.35]);line(x,g,f<1?G.trail.slice(0,-1):G.trail,"#ffd2b3",.2,"#ff6a1a");dot(x,g,G.s);
+ star(x,G.t%g.w+.5,(G.t/g.w|0)+.5,.6,now);bot(x,ax+(bx-ax)*f+.5+sh,ay+(by-ay)*f+.5,1.2,now,heading(g,G.prev,G.pos)??facing(g,G.trail,G.trail.length-2))}
+
+/* ---------- visualizer ---------- */
+let V;
+function drawSearch(cv,g,s,t,r,upto,now){const x=setup(cv,g),n=Math.min(upto,r.expanded);
+ x.globalAlpha=.34;for(let i=0;i<n;i++)cell(x,g,r.explored[i],COL[r.name]);x.globalAlpha=1;
+ if(n&&n<r.expanded){x.globalAlpha=.9;for(let i=Math.max(0,n-12);i<n;i++)cell(x,g,r.explored[i],COL[r.name]);x.globalAlpha=1}
+ if(g.mud)g.mud.forEach((v,i)=>v&&cell(x,g,i,"rgba(200,134,45,.55)"));walls(x,g);if(r.found&&upto>=r.expanded)line(x,g,r.path,"#fff",Math.max(.28,g.w/130),COL[r.name]);dot(x,g,s);star(x,t%g.w+.5,(t/g.w|0)+.5,Math.max(.6,g.w/45),now)}
+function buildViz(){const n=+$("vSize").value,seed=+$("vSeed").value|0,maze=$("vKind").value==="Maze",r=rng(seed+1);$("vDen").disabled=maze;
+ const g=maze?mazeGrid(n,r):randomGrid(n,n,+$("vDen").value,r);let p=maze?[g.w+1,g.w*(g.h-2)+g.w-2]:problem(g,r);
+ const mr=rng(seed+99),md=+$("vMud").value;g.mud=g.b.map(v=>!v&&mr()<md?1:0);
+ const res=picked("vAlgos").map(a=>search(g,p[0],p[1],a,$("vDiag").checked,a==="A*"?+$("vW").value:1)),max=Math.max(0,...res.map(q=>q.expanded));
+ V={g,s:p[0],t:p[1],res,max,cur:max,playing:false};$("vProg").max=max;$("vProg").value=max;
+ const found=res.filter(q=>q.found),best=Math.min(...found.map(q=>q.cost)),a=res.find(q=>q.name==="A*"),ref=res.find(q=>q.name==="BFS")||res.find(q=>q.name==="Dijkstra");
+ $("vTop").innerHTML=res.length?stat("Grid",g.w+"x"+g.h)+stat("Actual obstacle density",(density(g)*100).toFixed(1)+"%")+stat("Success rate",Math.round(found.length/res.length*100)+"%")+(a&&ref&&a.found?stat("A* vs "+ref.name,(ref.expanded/Math.max(a.expanded,1)).toFixed(1)+"x fewer nodes"):stat("Best path cost",fmt(best))):stat("Algorithms","Pick at least one");
+ $("vGrids").innerHTML=res.map((q,i)=>`<div class="panel lift"><h3 style="color:${COL[q.name]}">${q.name}</h3><canvas id="v${i}"></canvas><p>${q.found?`Nodes expanded <b>${q.expanded}</b>, path cost <b>${q.cost.toFixed(1)}</b> (${q.cost>best+.05?"+"+Math.round((q.cost/best-1)*100)+"% vs best":"optimal"})<br>Frontier ${q.frontier}, ${q.ms.toFixed(2)} ms`:"No path found"}</p></div>`).join("")}
+function drawViz(now,dt){if(V.playing){V.cur=Math.min(V.max,V.cur+dt/3500*V.max);$("vProg").value=V.cur;if(V.cur>=V.max)V.playing=false}V.res.forEach((r,i)=>drawSearch($("v"+i),V.g,V.s,V.t,r,V.cur,now))}
+
+/* ---------- sensor robot ---------- */
+let R;
+function runRobot(g,s,t,radius,planner){const known=mk(g.w,g.h),sensed=new Uint8Array(g.w*g.h),seen=[],counts=[],plans=[],traj=[s];let pos=s,plan=[],replans=0,expanded=0;
+ const sense=()=>{const x=pos%g.w,y=pos/g.w|0;for(let Y=Math.max(0,y-radius);Y<=Math.min(g.h-1,y+radius);Y++)for(let X=Math.max(0,x-radius);X<=Math.min(g.w-1,x+radius);X++){const i=Y*g.w+X;if(!sensed[i]){sensed[i]=1;seen.push(i);known.b[i]=g.b[i]}}counts.push(seen.length)};
+ sense();
+ while(pos!==t&&traj.length<g.w*g.h*4){if(!plan.length||plan.some(i=>known.b[i])){const q=search(known,pos,t,planner);expanded+=q.expanded;if(!q.found)break;plan=q.path.slice(1);plans.push([traj.length-1,q.path]);replans++}pos=plan.shift();traj.push(pos);sense()}
+ const opt=search(g,s,t,"A*"),steps=traj.length-1,ok=pos===t;
+ return{seen,counts,plans,traj,radius,steps,success:ok,optimal:opt.found?opt.steps:NaN,overhead:ok&&opt.steps?(steps/opt.steps-1)*100:NaN,replans:Math.max(replans-1,0),expanded}}
+function solvable(n,d,seed){let g,p,r;for(let k=0;k<200;k++){r=rng(seed*1000+k);g=randomGrid(n,n,d,r);p=problem(g,r);if(search(g,p[0],p[1],"A*").found)break}return{g,s:p[0],t:p[1]}}
+function buildRobot(){const n=+$("rSize").value,seed=+$("rSeed").value|0,maze=$("rKind").value==="Maze";$("rDen").disabled=maze;let m;
+ if(maze){const g=mazeGrid(n,rng(seed+1));m={g,s:g.w+1,t:g.w*(g.h-2)+g.w-2}}else m=solvable(n,+$("rDen").value,seed);
+ const run=runRobot(m.g,m.s,m.t,+$("rRad").value,$("rPlan").value);R={...m,run,cur:run.steps,playing:false};$("rStep").max=run.steps;$("rStep").value=run.steps;
+ $("rStats").innerHTML=stat("Result",run.success?"Reached goal":"Failed")+stat("Steps walked",run.steps)+stat("Best possible",fmt(run.optimal))+stat("Extra walking",isFinite(run.overhead)?"+"+Math.round(run.overhead)+"%":"-")+stat("Replans",run.replans)+stat("Nodes expanded",fmt(run.expanded));walkChart()}
+function walkChart(){const{g,run}=R,n=g.w*g.h,pct=run.counts.map(c=>c/n*100),top=Math.max(10,Math.ceil(Math.max(...pct)/10)*10),X=i=>54+450*(run.steps?i/run.steps:0),Y=v=>278-v/top*218;
+ const d=pct.map((v,i)=>`${i?"L":"M"}${X(i)} ${Y(v)}`).join(""),marks=run.plans.slice(1).map(([i])=>`<circle cx="${X(i)}" cy="${Y(pct[i])}" r="4.5" fill="#fff" stroke="#ff6a1a" stroke-width="2"><title>Replanned at step ${i}</title></circle>`).join("");
+ $("rChart").innerHTML=`<div class="panel chart"><svg viewBox="0 0 520 320" role="img" aria-label="Map explored during the walk"><text class="t" x="8" y="22">Map explored (%) during the walk</text><text id="rNow" x="8" y="44"></text>${axis(top)}<linearGradient id="walkG" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff6a1a" stop-opacity=".45"/><stop offset="1" stop-color="#ff6a1a" stop-opacity="0"/></linearGradient><path class="ar" d="${d}L${X(run.steps)} 278L54 278Z" fill="url(#walkG)"/><path class="ln" pathLength="1" d="${d}" stroke="#ff6a1a"/>${marks}<line id="rCur" y1="60" y2="278" stroke="#fff" stroke-opacity=".6" stroke-dasharray="4 4"/><text x="54" y="298">step 0</text><text x="504" y="298" text-anchor="end">step ${run.steps}</text><text x="279" y="314" text-anchor="middle">white dots mark replans</text></svg></div>`}
+function drawRobot(now,dt){const{g,run}=R;if(R.playing){R.cur=Math.min(run.steps,R.cur+dt/130);$("rStep").value=R.cur;if(R.cur>=run.steps)R.playing=false}
+ const i=Math.floor(R.cur),f=R.cur-i,x=setup($("robCv"),g);$("rStep").previousElementSibling.textContent=i;
+ x.strokeStyle="rgba(255,255,255,.055)";x.lineWidth=.04;x.beginPath();for(let k=0;k<=g.w;k++){x.moveTo(k,0);x.lineTo(k,g.h);x.moveTo(0,k);x.lineTo(g.w,k)}x.stroke();if($("rX").checked)walls(x,g,"#24262e");for(let k=0;k<run.counts[i];k++){const c=run.seen[k];cell(x,g,c,g.b[c]?"#767d8f":"#1d202a")}
+ const plan=run.plans.filter(p=>p[0]<=i).pop();if(plan&&i<run.steps)line(x,g,plan[1],"#ff6a1a",.14,null,[.4,.35]);line(x,g,run.traj.slice(0,i+1),"#ffd2b3",.24,"#ff6a1a");dot(x,g,R.s);star(x,R.t%g.w+.5,(R.t/g.w|0)+.5,.7,now);
+ const a=run.traj[i],b=run.traj[Math.min(i+1,run.steps)],px=a%g.w+(b%g.w-a%g.w)*f+.5,py=(a/g.w|0)+((b/g.w|0)-(a/g.w|0))*f+.5,k=run.radius+.5;
+ radar(x,px,py,k,now);bot(x,px,py,1.45,now,facing(g,run.traj,i));
+ const cur=$("rCur");if(cur){const cx=54+450*(run.steps?R.cur/run.steps:0);cur.setAttribute("x1",cx);cur.setAttribute("x2",cx);$("rNow").textContent=`Step ${i}: ${Math.round(run.counts[i]/(g.w*g.h)*100)}% of the map explored`}}
+const later=f=>setTimeout(f,30);
+function busy(btn,work){const t=btn.textContent;btn.disabled=true;btn.textContent="Running...";later(async()=>{try{await work()}finally{btn.disabled=false;btn.textContent=t}})}
+$("sRun").onclick=()=>busy($("sRun"),async()=>{const radii=picked("sRad").map(Number),planners=picked("sPlan");if(!radii.length||!planners.length){$("sOut").innerHTML='<div class="note">Pick at least one radius and one planner.</div>';return}
+ const rows=[];for(let i=0;i<+$("sTr").value;i++){const m=solvable(+$("sSize").value,+$("sDen").value,i+7);for(const r of radii)for(const p of planners){const q=runRobot(m.g,m.s,m.t,r,p);rows.push({radius:r,algo:p,success:+q.success,overhead:q.overhead,replans:q.replans,expanded:q.expanded})}await new Promise(later)}
+ const pick=(r,p,k)=>mean(rows.filter(q=>q.radius===r&&q.algo===p).map(q=>q[k])),series=k=>Object.fromEntries(planners.map(p=>[p,radii.map(r=>pick(r,p,k))]));
+ $("sOut").innerHTML=`<div class="note">With radius ${radii[0]} the ${planners[0]} robot walked <b>${fmt(pick(radii[0],planners[0],"overhead"))}% farther</b> than the best path. With radius ${radii.at(-1)}: <b>${fmt(pick(radii.at(-1),planners[0],"overhead"))}%</b>.</div><div class="g" style="--m:320px">${lineChart("Extra walking (%)",radii,series("overhead"))}${lineChart("Replans",radii,series("replans"))}${lineChart("Nodes expanded",radii,series("expanded"))}</div>`+table(["radius","planner","success rate","extra walking %","replans","expanded"],radii.flatMap(r=>planners.map(p=>[r,p,fmt(pick(r,p,"success")),fmt(pick(r,p,"overhead")),fmt(pick(r,p,"replans")),fmt(pick(r,p,"expanded"))])))});
+
+/* ---------- experiments and benchmarks ---------- */
+const METRICS=[["success","Success rate"],["cost","Path cost"],["gap","Optimality gap (%)"],["expanded","Nodes expanded"],["frontier","Max frontier"],["ms","Time (ms)"]];
+function runAll(g,s,t,algos,diag,extra){const q=algos.map(a=>search(g,s,t,a,diag)),best=search(g,s,t,"A*",diag).cost;return q.map(r=>({...extra,algo:r.name,success:+r.found,cost:r.cost,gap:r.found&&best?(r.cost/best-1)*100:NaN,expanded:r.expanded,frontier:r.frontier,ms:r.ms}))}
+const agg=(rows,a)=>Object.fromEntries(METRICS.map(([k])=>[k,mean(rows.filter(r=>r.algo===a).map(r=>r[k]))]));
+$("eRun").onclick=()=>busy($("eRun"),async()=>{const dens=picked("eDen").map(Number),algos=picked("eAlgos"),out=$("eOut");if(!dens.length||!algos.length){out.innerHTML='<div class="note">Pick at least one density and one algorithm.</div>';return}
+ const rows=[],n=+$("eSize").value;for(const d of dens){for(let i=0;i<+$("eTr").value;i++){const r=rng(i*97+Math.round(d*1000)),g=randomGrid(n,n,d,r),p=problem(g,r);rows.push(...runAll(g,p[0],p[1],algos,$("eDiag").checked,{density:d}));await new Promise(later)}}
+ const by=d=>rows.filter(r=>r.density===d),series=k=>Object.fromEntries(algos.map(a=>[a,dens.map(d=>agg(by(d),a)[k])])),pct=v=>Math.round(v*100)+"%",hi=dens.at(-1);
+ let html=`<h2 style="margin-top:30px">Key results</h2><div class="g">${algos.map(a=>{const gap=mean(dens.map(d=>agg(by(d),a).gap));return stat(a,pct(agg(by(hi),a).success)+" success at "+pct(hi)+`<small>${!isFinite(gap)?"no data":gap>.05?"+"+Math.round(gap)+"% longer":"always optimal"}</small>`)}).join("")}</div>`;
+ if(algos.includes("A*")&&algos.includes("BFS"))html+=`<div class="note">On average A* expanded <b>${fmt(agg(rows,"BFS").expanded/agg(rows,"A*").expanded)}x fewer nodes</b> than BFS across all densities.</div>`;
+ html+=`<div class="tabs" id="eTabs"><button class="on" data-t="eLine">Line charts</button><button data-t="eBox">Distributions</button><button data-t="eTab">Table</button></div><div id="eLine"><div class="g" style="--m:440px">${METRICS.map(([k,l])=>lineChart(l,dens,series(k),pct)).join("")}</div></div><div id="eBox" style="display:none"><p>Spread across all trials (median, quartiles). Shows how unpredictable each algorithm is.</p><div class="g" style="--m:440px">${[["expanded","Nodes expanded"],["cost","Path cost"],["ms","Time (ms)"]].map(([k,l])=>boxChart(l,rows,k,dens,algos)).join("")}</div></div>`;
+ html+=`<div id="eTab" style="display:none">`+table(["density","algorithm",...METRICS.map(m=>m[1])],dens.flatMap(d=>algos.map(a=>[pct(d),a,...METRICS.map(([k])=>fmt(agg(by(d),a)[k]))])))+"</div>";out.innerHTML=html;exportButtons(out,rows,"density_raw.csv")});
+
+function parseMap(text){const L=text.split(/\r?\n/),get=k=>+(L.find(l=>l.startsWith(k+" "))||"").split(" ")[1],w=get("width"),h=get("height"),at=L.indexOf("map");if(!w||!h||at<0||w*h>4e6)throw new Error("This is not a supported .map file.");const g=mk(w,h,1);for(let y=0;y<h;y++){const l=L[at+1+y]||"";for(let x=0;x<w;x++)g.b[y*w+x]=l[x]==="."||l[x]==="G"?0:1}return g}
+function parseScen(text,g){const out=text.split(/\r?\n/).map(l=>l.trim().split(/\s+/)).filter(p=>p.length>=9).map(p=>{const[sx,sy,tx,ty]=p.slice(4,8).map(Number);if(sx>=g.w||tx>=g.w||sy>=g.h||ty>=g.h)throw new Error("The .scen file does not match this map.");return[sy*g.w+sx,ty*g.w+tx]});if(!out.length)throw new Error("No scenarios found in the .scen file.");return out}
+async function bench(g,sc,name){const algos=picked("bAlgos"),out=$("bOut");if(!algos.length)throw new Error("Pick at least one algorithm.");const n=Math.min(+$("bN").value,sc.length),chosen=$("bSpread").checked?Array.from({length:n},(_,i)=>sc[Math.floor(i*sc.length/n)]):sc.slice(0,n),rows=[];
+ for(let i=0;i<chosen.length;i++){rows.push(...runAll(g,chosen[i][0],chosen[i][1],algos,$("bDiag").checked,{scenario:i+1}));out.innerHTML=`<div class="note">Running ${i+1} of ${n}...</div>`;await new Promise(later)}
+ const res=algos.map(a=>agg(rows,a));out.innerHTML=`<p style="margin-top:20px"></p><div class="g">${stat("Map",g.w+"x"+g.h)}${stat("Obstacle density",(density(g)*100).toFixed(1)+"%")}${stat("Scenarios",n)}${algos.map((a,i)=>stat(a+" success",Math.round(res[i].success*100)+"%")).join("")}</div><div class="g" style="--m:440px">${barChart("Average nodes expanded",algos,res.map(r=>r.expanded),algos.map(a=>COL[a]))}${barChart("Average time (ms)",algos,res.map(r=>r.ms),algos.map(a=>COL[a])," ms")}</div>`+table(["algorithm",...METRICS.map(m=>m[1])],algos.map((a,i)=>[a,...METRICS.map(([k])=>fmt(res[i][k]))]));
+ const h=document.createElement("p");h.className="mut";h.textContent="Last run: "+name;out.prepend(h);exportButtons(out,rows,"benchmark_raw.csv")}
+const fail=e=>$("bOut").innerHTML=`<div class="note">${e.message}</div>`;
+$("bRun").onclick=()=>{const m=$("mapF").files[0],s=$("scenF").files[0];if(!m||!s)return fail(new Error("Choose both a .map file and a .scen file."));busy($("bRun"),async()=>{try{const g=parseMap(await m.text());await bench(g,parseScen(await s.text(),g),m.name.replace(/[<>&]/g,""))}catch(e){fail(e)}})};
+/* ---------- history page ---------- */
+let armed=false;
+function renderHistory(){const h=loadHist(),out=$("hOut");if(!h.length){out.innerHTML='<div class="panel"><h3>No games yet</h3><p>Finish a level and it will appear here.</p><a class="btn p" href="#challenge">Play now</a></div>';return}
+ const eff=g=>Math.round(g.best/g.moves*100),when=g=>new Date(g.t).toLocaleString([],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}),best={};h.forEach(g=>{if(!best[g.level]||eff(g)>eff(best[g.level]))best[g.level]=g});const last=h.slice(-15);
+ out.innerHTML=`<div class="g">${stat("Games played",h.length)}${stat("Perfect games",h.filter(g=>g.stars===3).length)}${stat("Best efficiency",Math.max(...h.map(eff))+"%")}${stat("Wall bumps",h.reduce((a,g)=>a+g.bumps,0))}</div><div class="g" style="--m:440px">${barChart("Efficiency of your last games",last.map((_,i)=>i+1),last.map(eff),[],"%")}<div><h3>Your best game per level</h3>${table(["level","moves","A* best","efficiency","stars","games"],Object.values(best).sort((a,b)=>a.level-b.level).map(g=>[g.level,g.moves,g.best,eff(g)+"%",g.stars,h.filter(q=>q.level===g.level).length]))}</div></div><h3 style="margin:20px 0 8px">Recent games</h3>${table(["when","level","moves","A* best","efficiency","stars","bumps","hint","seconds"],h.slice(-20).reverse().map(g=>[when(g),g.level,g.moves,g.best,eff(g)+"%",g.stars,g.bumps,g.hint?"yes":"no",g.sec]))}`;
+ exportButtons(out,h,"history.csv");const c=document.createElement("button");c.textContent="Clear history";armed=false;c.onclick=()=>{if(!armed){armed=true;c.textContent="Click again to clear";return}saveHist([]);renderHistory()};out.append(c)}
+
+/* ---------- upload boxes ---------- */
+document.querySelectorAll(".drop").forEach(d=>{const i=d.querySelector("input"),sp=d.querySelector("span"),hint=sp.textContent;
+ const show=()=>{const f=i.files[0];d.classList.toggle("full",!!f);sp.textContent=f?`${f.name} (${Math.max(1,Math.round(f.size/1024))} KB) selected`:hint};
+ i.addEventListener("change",show);
+ d.addEventListener("dragover",e=>{e.preventDefault();d.classList.add("over")});d.addEventListener("dragleave",()=>d.classList.remove("over"));
+ d.addEventListener("drop",e=>{e.preventDefault();d.classList.remove("over");if(e.dataTransfer.files.length){const t=new DataTransfer();t.items.add(e.dataTransfer.files[0]);i.files=t.files;show()}})});
+addEventListener("dragover",e=>e.preventDefault());addEventListener("drop",e=>e.preventDefault());
+
+/* ---------- tabs ---------- */
+document.addEventListener("click",e=>{const b=e.target.closest(".tabs button");if(!b)return;b.parentElement.querySelectorAll("button").forEach(x=>{x.classList.toggle("on",x===b);$(x.dataset.t).style.display=x===b?"":"none"})});
+/* ---------- home title effect ---------- */
+(function(){
+const NL=[['DFS',30],['BFS',138],['Dijkstra',246]],NR=[['Greedy',30],['Sensors',138],['Replan',246]],
+P=['M84 62H200V140H440','M84 170H440','M84 278H200V200H440','M916 62H800V140H560','M916 170H560','M916 278H800V200H560'];
+const nd=(x,y,t)=>`<g class="nd"><rect x="${x}" y="${y}" width="64" height="64" rx="14"/><text x="${x+32}" y="${y+36}">${t}</text></g>`;
+document.getElementById('ck').innerHTML=P.map((d,i)=>`<path d="${d}" class="tr"/><path d="${d}" class="pl" pathLength="300" style="animation-delay:${i*.5}s"/>`).join('')+NL.map(([t,y])=>nd(20,y,t)).join('')+NR.map(([t,y])=>nd(916,y,t)).join('')+
+'<rect class="bx" x="440" y="110" width="120" height="120" rx="24"/><circle class="fc" cx="472" cy="165" r="8"/><circle class="fc" cx="528" cy="165" r="8"/><path class="ln" d="M478 196H522M500 110V96"/><circle class="fc" cx="500" cy="91" r="5"/><text class="cap" x="500" y="262">A* robot</text>';
+const el=document.getElementById('h'),txt=el.textContent,GL='abcdefghijklmnopqrstuvwxyz*#%&?',t0=performance.now();
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches){const f=t=>{const p=Math.min(1,(t-t0)/1500);let s='';for(let i=0;i<txt.length;i++)s+=(txt[i]===' '||p>=i/txt.length*.85+.15)?txt[i]:GL[Math.random()*GL.length|0];el.textContent=s;if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+})();
+
+/* ---------- wiring ---------- */
+chips("vAlgos",ALG,["DFS","BFS","A*"]);chips("eAlgos",ALG,["DFS","BFS","A*"]);chips("bAlgos",ALG,["BFS","A*"]);chips("sPlan",ALG,["BFS","A*"]);chips("sRad",[1,2,3,4,5,8],[1,2,3,5,8]);chips("eDen",[.05,.1,.15,.2,.25,.3,.35,.4,.5],[.1,.2,.3,.4]);
+$("rPlan").innerHTML=["A*","BFS","Dijkstra","DFS","Greedy"].map(a=>`<option>${a}</option>`).join("");
+const labels=()=>document.querySelectorAll("label>input[type=range]").forEach(i=>{const s=i.previousElementSibling;if(s)s.textContent=i.value});
+document.addEventListener("input",labels);
+$("lv").onchange=e=>{e.target.blur();newGame()};$("newMap").onclick=newGame;
+$("hint").onchange=e=>{if(e.target.checked)G.used=true;e.target.blur()};
+document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>move(b.dataset.m));
+$("undo").onclick=()=>{if(G.trail.length>1&&!G.won){G.prev=G.pos;G.trail.pop();G.pos=G.trail.at(-1);G.at=performance.now();G.moves++;$("gMsg").textContent="Stepped back (costs 1 move)";gameUI()}};
+let route="";
+addEventListener("keydown",e=>{const d={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"}[e.key];if(d&&route==="challenge"&&!/SELECT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();move(d)}});
+["vKind","vSize","vDen","vSeed","vMud","vW","vDiag","vAlgos"].forEach(i=>$(i).addEventListener("change",buildViz));
+["rKind","rSize","rDen","rSeed","rRad","rPlan"].forEach(i=>$(i).addEventListener("change",buildRobot));
+$("vPlay").onclick=()=>{V.cur=0;V.playing=true};$("vProg").oninput=e=>{V.playing=false;V.cur=+e.target.value};
+$("rPlay").onclick=()=>{R.cur=0;R.playing=true};$("rStep").oninput=e=>{R.playing=false;R.cur=+e.target.value};
+function show(){const name=(location.hash.slice(1)||"home");route=$(name)?.classList.contains("page")?name:"home";
+ document.querySelectorAll(".page").forEach(p=>p.classList.toggle("on",p.id===route));document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.hash==="#"+route));
+ if(route==="home")renderHome();if(route==="history")renderHistory();if(route==="visualizer"&&!V)buildViz();if(route==="robot"&&!R)buildRobot();scrollTo(0,0)}
+/* in-page navigation that also works inside an embedded frame */
+document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#"]');if(a){e.preventDefault();try{history.replaceState(null,"",a.getAttribute("href"));show()}catch(x){location.hash=a.getAttribute("href")}}});
+addEventListener("hashchange",show);
+let last=0;
+function tick(now){const dt=Math.min(now-last,60);last=now;
+ if(route==="challenge")drawGame(now);else if(route==="visualizer")drawViz(now,dt);else if(route==="robot")drawRobot(now,dt);
+ requestAnimationFrame(tick)}
+labels();newGame();show();requestAnimationFrame(tick);
+</script>
+</body>
+</html>
